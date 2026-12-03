@@ -24,12 +24,16 @@ document.documentElement.classList.add('js-on');
 const CONFIG = {
 
   /* --- NEGÓCIO ----------------------------------------------------------- */
-  whatsapp: '5542991343788',
+  /* CONTATO SÓ PELO INSTAGRAM (pedido da Space, 03/12). O WhatsApp saiu do
+     site inteiro, e o número junto. O Instagram não aceita mensagem pronta no
+     link, como o wa.me aceitava: o site COPIA o texto do orçamento e abre o
+     Direct da loja, e o cliente só cola e envia. */
   instagram: 'https://www.instagram.com/space_personalizados/',
+  direct: 'https://ig.me/m/space_personalizados',
   /* A partir de quantas peças o site mostra preço. A tabela de cada produto
      continua como veio da Space, com o preço da unidade avulsa; o que fica
      abaixo deste número não aparece em lugar nenhum e sai por orçamento no
-     WhatsApp. Voltar a mostrar a peça avulsa é trocar para 1. */
+     Instagram. Voltar a mostrar a peça avulsa é trocar para 1. */
   qtdMinima: 10
 };
 
@@ -331,7 +335,7 @@ const byId = id => PRODUCTS.find(p => p.id === id);
 
 /* SOB CONSULTA
    Produto sem `tiers` nao tem preco no site: o valor sai por orcamento no
-   WhatsApp. Ele continua no catalogo, continua entrando no orcamento e
+   Instagram. Ele continua no catalogo, continua entrando no orcamento e
    continua indo na mensagem - o que nao existe e o numero. Tudo que conta
    dinheiro daqui para baixo pergunta isto primeiro. */
 const semPreco = p => !p.tiers || !p.tiers.length;
@@ -365,7 +369,7 @@ const corDe  = (p, id) => (p.cores ? (p.cores.find(c => c.id === id) || p.cores[
    branco juntos, e o preto fica NA FRENTE do branco, então não dá para
    recortar o branco sozinho sem ele sair com um pedaço faltando. As duas
    bolinhas mostram a mesma foto, e a cor escolhida continua indo para o
-   orçamento e para o WhatsApp, que é o que a Space precisa. */
+   orçamento e para a mensagem, que é o que a Space precisa. */
 const fotoDe = (p, id) => {
   const c = corDe(p, id);
   if (c && c.foto) return `assets/produtos/${c.foto}.webp`;
@@ -524,7 +528,7 @@ function catalogCard(p) {
         ${semPreco(p) ? `
         <span class="ccard__from">valor</span>
         <span class="ccard__price ccard__price--consulta">sob consulta</span>
-        <p class="ccard__min"><b>orçamento pelo WhatsApp</b><br>valor conforme a quantidade</p>` : `
+        <p class="ccard__min"><b>orçamento pelo Instagram</b><br>valor conforme a quantidade</p>` : `
         <span class="ccard__from">a partir de ${p.tiers[0][0]} peças</span>
         <span class="ccard__price">${money(start)}<i class="ccard__each">/un</i></span>
         ${hasVolume(p) ? `<p class="ccard__min">cai para <b>${money(best)}</b>/un a partir de ${bestQty(p)}</p>` : ''}`}
@@ -537,7 +541,8 @@ function catalogCard(p) {
     </div>
     <div class="ccard__actions">
       <button class="pill pill--gold" data-add="${p.id}">ADICIONAR</button>
-      <a class="pill pill--ghost" data-wa="${p.id}" href="#" target="_blank" rel="noopener">WHATSAPP</a>
+      <a class="pill pill--ghost" data-ig="${p.id}" href="${CONFIG.direct}" target="_blank" rel="noopener"
+         title="Copia a mensagem e abre o Direct da Space">INSTAGRAM</a>
     </div>
   </article>`;
 }
@@ -630,7 +635,7 @@ const Cart = (() => {
       nota.hidden = !aConsultar;
     }
     const send = $('#drawerSend');
-    send.href = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(message())}`;
+    send.href = CONFIG.direct;          // o texto vai pela área de transferência
     send.setAttribute('aria-disabled', items.length ? 'false' : 'true');
 
     if (!items.length) {
@@ -672,16 +677,33 @@ const Cart = (() => {
   return { add, setQty, remove, paint, message, get items() { return items; } };
 })();
 
-function waLink(id, qty, cor) {
+function textoProduto(id, qty, cor) {
   const p = byId(id);
   const q = qty || qtdInicial(p);
   const u = unitPrice(p, q);
   const c = corDe(p, cor);
   // sem preco na tabela nao ha valor de referencia a mandar: "R$ 0,00 / uni"
-  // no WhatsApp parecia brinde de graca
+  // na mensagem parecia brinde de graca
   const ref = semPrecoPara(p, q) ? '' : `\n• Valor de referência: ${money(u)} / uni`;
-  const txt = `Olá, Space! Tenho interesse em:\n\n• ${p.name}${c ? ' · ' + c.nome : ''}\n• Quantidade: ${q} uni${ref}\n\nPodem me passar o orçamento?`;
-  return `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(txt)}`;
+  return `Olá, Space! Tenho interesse em:\n\n• ${p.name}${c ? ' · ' + c.nome : ''}\n• Quantidade: ${q} uni${ref}\n\nPodem me passar o orçamento?`;
+}
+
+/* Copia para a área de transferência. A API nova pede contexto seguro e pode
+   ser negada (navegador embutido de app, permissão); aí vai pelo caminho
+   antigo, um textarea selecionado. Tudo dentro do clique, que é o gesto que
+   os dois caminhos exigem. */
+async function copia(txt) {
+  try { await navigator.clipboard.writeText(txt); return true; }
+  catch {
+    const t = document.createElement('textarea');
+    t.value = txt; t.setAttribute('readonly', '');
+    t.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    document.body.appendChild(t); t.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch {}
+    t.remove();
+    return ok;
+  }
 }
 
 /* --- gaveta do orçamento ---------------------------------------------------
@@ -691,7 +713,7 @@ function waLink(id, qty, cor) {
    ainda recebia Tab — os botões invisíveis dela entravam na fila.
    Agora a gaveta fechada é `inert`; aberta, inert fica o resto da página, o
    foco vai para o X e volta para onde estava ao fechar. */
-const FORA_DA_GAVETA = ['#cup', '#nav', '#top', '.footer', '.wafab'];
+const FORA_DA_GAVETA = ['#cup', '#nav', '#top', '.footer', '.igfab'];
 let focoAntesDaGaveta = null;
 const gavetaAberta = () => $('#drawer').classList.contains('is-open');
 
@@ -776,7 +798,7 @@ document.addEventListener('click', e => {
   }
 
   /* troca de cor: repinta a foto e guarda a escolha no próprio card, que é
-     de onde ADICIONAR e WHATSAPP vão ler na hora do clique */
+     de onde ADICIONAR e INSTAGRAM vão ler na hora do clique */
   const tom = e.target.closest('[data-cor]');
   if (tom && tom.tagName === 'BUTTON') {
     const card = tom.closest('[data-id]');
@@ -833,11 +855,17 @@ document.addEventListener('click', e => {
     return;
   }
 
-  /* link direto de WhatsApp por produto */
-  const wa = e.target.closest('[data-wa]');
-  if (wa) {
-    const cardDoWa = wa.closest('[data-id]');
-    wa.href = waLink(wa.dataset.wa, qtyOfCard(wa), cardDoWa && cardDoWa.dataset.cor);
+  /* contato pelo Instagram: o botão do produto e o ENVIAR da gaveta copiam a
+     mensagem e deixam o link seguir para o Direct (não há preventDefault) */
+  const ig = e.target.closest('[data-ig], #drawerSend');
+  if (ig) {
+    const cardDoIg = ig.closest('[data-id]');
+    const txt = ig.id === 'drawerSend'
+      ? Cart.message()
+      : textoProduto(ig.dataset.ig, qtyOfCard(ig), cardDoIg && cardDoIg.dataset.cor);
+    copia(txt).then(ok => toast(ok
+      ? 'Mensagem copiada: no Direct, é só colar e enviar'
+      : 'Abrimos o Direct: conte o que você precisa'));
     return;
   }
 
@@ -1120,4 +1148,4 @@ if (document.readyState === 'loading') {
 /* diagnóstico e testes: renderCatalog entra aqui para a suíte conseguir
    injetar um produto de exemplo e conferir o seletor de cor sem que um item
    inventado precise existir no catálogo de verdade. */
-window.SPACE = { CONFIG, PRODUCTS, Cart, renderCatalog };
+window.SPACE = { CONFIG, PRODUCTS, Cart, renderCatalog, textoProduto };

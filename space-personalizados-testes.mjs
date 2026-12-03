@@ -237,12 +237,12 @@ await p.waitForTimeout(400);
 const c2 = await p.evaluate(()=>({
   chaves:[...document.querySelectorAll('.ditem')].map(d=>d.dataset.chave),
   total:document.querySelector('#drawerTotal').textContent,
-  zap:decodeURIComponent(document.querySelector('#drawerSend').href.split('text=')[1]||'')
+  zap:SPACE.Cart.message()          // a mensagem que o ENVIAR copia para o Direct
 }));
 T('[25] cada cor vira sua linha ('+c2.chaves.join(', ')+')',
   c2.chaves.includes('teste-cor|azul') && c2.chaves.includes('teste-cor|preto'));
 T('[25] a soma nao junta as duas ('+c2.total+')', c2.total.includes('200,00'));
-T('[25] a cor vai na mensagem do WhatsApp',
+T('[25] a cor vai na mensagem do orcamento',
   /Produto de Teste · Azul/.test(c2.zap) && /Produto de Teste · Preto/.test(c2.zap));
 // e mexer numa nao pode mexer na outra
 await p.evaluate(()=>document.querySelector('.ditem[data-chave="teste-cor|azul"] [data-q="1"]').click());
@@ -271,7 +271,7 @@ const sc = await p.evaluate(()=>{
            selo:c.querySelector('.tag')?.textContent||'' };
 });
 T('[26] o card diz sob consulta ('+sc.preco+')', /sob consulta/i.test(sc.preco));
-T('[26] manda para o WhatsApp', /whatsapp/i.test(sc.nota));
+T('[26] manda para o Instagram', /instagram/i.test(sc.nota));
 T('[26] nao inventa tabela de faixas ('+sc.faixas+')', sc.faixas === 0);
 T('[26] nao inventa selo de desconto', sc.selo === '');
 // no orcamento: entra, mas nao vira zero reais
@@ -284,7 +284,7 @@ const orc = await p.evaluate(()=>({
   meta:document.querySelector('.ditem[data-chave="teste-consulta"] .ditem__meta').textContent.trim(),
   total:document.querySelector('#drawerTotal').textContent.trim(),
   nota:document.querySelector('#drawerNota').textContent.trim(),
-  zap:decodeURIComponent(document.querySelector('#drawerSend').href.split('text=')[1]||'')
+  zap:SPACE.Cart.message()
 }));
 T('[26] a linha nao mostra R$ 0,00 ('+orc.linha+')', /combinar/i.test(orc.linha));
 T('[26] o unitario tambem nao ('+orc.meta+')', /sob consulta/i.test(orc.meta));
@@ -356,13 +356,9 @@ T('[27] clicar de novo fecha', !d2.aberto && d2.pressed === 'false');
   T('[28] produto com cor pede a foto da cor (kit garrafa, caderneta)', vistos.some(u=>/kit-garrafa-450-/.test(u)) && vistos.some(u=>/caderneta-/.test(u)));
   T('[28] nenhum 404 de foto', !f404.some(x=>/\.webp/.test(x)));
 
-  // [30] WhatsApp direto de item sob consulta
-  const zap = await q.evaluate(()=>{
-    const a=document.querySelector('.ccard[data-id="caderneta"] [data-wa]');
-    a.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
-    return decodeURIComponent(a.href.split('text=')[1]||'');
-  });
-  T('[30] WhatsApp de item sob consulta nao manda R$ 0,00', !/0,00/.test(zap) && /Caderneta/.test(zap));
+  // [30] mensagem direta de item sob consulta (o botao INSTAGRAM do card)
+  const zap = await q.evaluate(()=>SPACE.textoProduto('caderneta', 10, 'preto'));
+  T('[30] mensagem de item sob consulta nao manda R$ 0,00', !/0,00/.test(zap) && /Caderneta/.test(zap));
 
   // [31] layout: icone do orcamento e item da gaveta tinham 0x0
   await q.evaluate(()=>{ SPACE.Cart.add('copo-473', 3); });
@@ -534,16 +530,15 @@ T('[27] clicar de novo fecha', !d2.aberto && d2.pressed === 'false');
     localStorage.clear(); [...SPACE.Cart.items].forEach(i=>SPACE.Cart.remove(i.cor?i.id+'|'+i.cor:i.id));
     const c=document.querySelector('.ccard[data-id="copo-360"]');
     c.querySelector('input').value='5'; c.querySelector('[data-add]').click();
-    const wa=c.querySelector('[data-wa]'); wa.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
     return { linha:document.querySelector('.ditem[data-chave="copo-360"] .ditem__price').textContent,
              meta:document.querySelector('.ditem[data-chave="copo-360"] .ditem__meta').textContent,
              total:document.querySelector('#drawerTotal').textContent,
-             msg:SPACE.Cart.message(), zap:decodeURIComponent(wa.href.split('text=')[1]||'') };
+             msg:SPACE.Cart.message(), zap:SPACE.textoProduto('copo-360', 5) };
   });
   T('[38] 5 pecas ficam a combinar no orcamento ('+o.linha+')', /combinar/i.test(o.linha) && o.total.includes('0,00'));
   T('[38] e o item diz de onde o preco comeca ('+o.meta+')', /a partir de 10/.test(o.meta));
   T('[38] a mensagem nao inventa valor para 5 pecas', /5 uni × a combinar/.test(o.msg));
-  T('[38] o WhatsApp direto com 5 pecas nao manda valor de referencia', !/refer[êe]ncia/i.test(o.zap) && /Quantidade: 5 uni/.test(o.zap));
+  T('[38] a mensagem direta com 5 pecas nao manda valor de referencia', !/refer[êe]ncia/i.test(o.zap) && /Quantidade: 5 uni/.test(o.zap));
   await q.close();
 }
 
@@ -657,23 +652,76 @@ T('[27] clicar de novo fecha', !d2.aberto && d2.pressed === 'false');
   await q.close();
 }
 
-// [44] o numero de telefone nao aparece escrito no site (pedido de 03/12);
-// os botoes de WhatsApp continuam abrindo a conversa
+// [44] o numero de telefone nao aparece no site (pedido de 03/12) - nem
+// escrito, nem no JSON-LD, nem em link ou codigo: o WhatsApp saiu inteiro
 {
   const q = await b.newPage({ viewport:{width:1440,height:900} });
   await q.goto(URL,{waitUntil:'domcontentloaded'});
   await q.waitForFunction(()=>document.querySelector('#preloader')?.classList.contains('is-done'),{timeout:40000});
-  const r = await q.evaluate(()=>{
-    const fone=/\(?42\)?\s?9?\s?9134[\s.-]?3788|99134-?3788/;
+  const r = await q.evaluate(async()=>{
+    const fone=/\(?42\)?\s?9?\s?9134[\s.-]?3788|99134-?3788|991343788/;
     const ld=document.querySelector('script[type="application/ld+json"]').textContent;
-    const zaps=[...document.querySelectorAll('a[href*="wa.me/"]')];
+    const html=await (await fetch(location.href)).text();
+    const js=await (await fetch(document.querySelector('script[src*="js/script.js"]').getAttribute('src'))).text();
     return { texto: fone.test(document.body.innerText), ld: fone.test(ld) || /telephone/.test(ld),
-             zaps: zaps.length, todosAbrem: zaps.every(a=>/wa\.me\/55\d{10,11}/.test(a.href)) };
+             codigo: fone.test(html) || fone.test(js),
+             zaps: document.querySelectorAll('a[href*="wa.me"], a[href*="whatsapp"]').length,
+             palavra: /whatsapp/i.test(document.body.innerText) };
   });
   T('[44] o numero nao aparece escrito na pagina', !r.texto);
   T('[44] nem nos dados da loja (JSON-LD)', !r.ld);
-  T('[44] os botoes de WhatsApp continuam ('+r.zaps+')', r.zaps>=4 && r.todosAbrem);
+  T('[44] nem no codigo publicado (HTML e script)', !r.codigo);
+  T('[44] nenhum link de WhatsApp sobrou ('+r.zaps+')', r.zaps===0);
+  T('[44] a palavra WhatsApp sumiu da pagina', !r.palavra);
   await q.close();
+}
+
+// [45] contato so pelo Instagram (03/12): todo botao de contato abre o Direct
+// da Space, e o ENVIAR da gaveta e o INSTAGRAM do card copiam a mensagem
+// (o Instagram nao aceita texto pronto no link)
+{
+  const ctx = await b.newContext({ viewport:{width:1440,height:900}, permissions:['clipboard-read','clipboard-write'] });
+  const q = await ctx.newPage();
+  await q.goto(URL,{waitUntil:'domcontentloaded'});
+  await q.waitForFunction(()=>document.querySelector('#preloader')?.classList.contains('is-done'),{timeout:40000});
+  // o teste nao segue para o instagram.com: so o clique e a copia interessam
+  await q.evaluate(()=>{
+    localStorage.clear(); [...SPACE.Cart.items].forEach(i=>SPACE.Cart.remove(i.cor?i.id+'|'+i.cor:i.id));
+    addEventListener('click', e=>{ if (e.target.closest('a[href*="ig.me"]')) e.preventDefault(); }, true);
+  });
+  const links = await q.evaluate(()=>({
+    direct: SPACE.CONFIG.direct,
+    contato: ['#nav','.story__card--gold','.footer__col','#drawer','.igfab'].map(sel=>
+      [...document.querySelectorAll(sel+' a[href*="ig.me"], a'+sel+'[href*="ig.me"]')].length),
+    todos: [...document.querySelectorAll('a[href*="ig.me"]')].every(a=>a.href===SPACE.CONFIG.direct),
+    cards: document.querySelectorAll('#catalogGrid .ccard').length,
+    botoesCard: document.querySelectorAll('#catalogGrid .ccard [data-ig]').length,
+    fab: document.querySelector('.igfab')?.getAttribute('aria-label')||''
+  }));
+  T('[45] Direct da Space ('+links.direct+')', links.direct==='https://ig.me/m/space_personalizados');
+  T('[45] topo, cartao, rodape, gaveta e botao flutuante levam ao Direct ('+links.contato.join(',')+')', links.contato.every(n=>n>=1));
+  T('[45] todo link de contato aponta para o mesmo Direct', links.todos);
+  T('[45] todo card tem o botao INSTAGRAM ('+links.botoesCard+'/'+links.cards+')', links.botoesCard===links.cards && links.cards>0);
+  T('[45] o botao flutuante e do Instagram', /instagram/i.test(links.fab));
+  // botao INSTAGRAM do card: copia o interesse no produto
+  const card = q.locator('#p-copo-473');
+  await card.scrollIntoViewIfNeeded();
+  await card.locator('[data-ig]').click();
+  await q.waitForTimeout(400);
+  const c1 = await q.evaluate(async()=>({ txt: await navigator.clipboard.readText(), toast: document.querySelector('#toast').textContent }));
+  T('[45] o botao do card copia a mensagem do produto', /Copo Térmico Inox 473ml/.test(c1.txt) && /Quantidade: 10 uni/.test(c1.txt) && /24,90/.test(c1.txt));
+  T('[45] e avisa que copiou ('+c1.toast+')', /copiada/i.test(c1.toast));
+  // ENVIAR PELO INSTAGRAM: copia o orcamento inteiro
+  await card.locator('[data-add]').click();
+  await q.locator('#cartBtn').click();
+  await q.waitForTimeout(700);
+  await q.locator('#drawerSend').click();
+  await q.waitForTimeout(400);
+  const c2 = await q.evaluate(async()=>({ txt: await navigator.clipboard.readText(), msg: SPACE.Cart.message(),
+    rotulo: document.querySelector('#drawerSend').textContent }));
+  T('[45] ENVIAR copia a mensagem do orcamento', c2.txt === c2.msg && /Montei meu orçamento/.test(c2.txt));
+  T('[45] o botao da gaveta diz Instagram ('+c2.rotulo.trim()+')', /instagram/i.test(c2.rotulo));
+  await ctx.close();
 }
 
 console.log('PASSOU:'); ok.forEach(x=>console.log('  ✔',x));
