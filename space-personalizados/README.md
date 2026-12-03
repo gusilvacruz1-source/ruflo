@@ -87,7 +87,7 @@ em 28/09). Saíram o destaque "Não é tinta. É o metal.", os diferenciais com 
 índice, "Novos Brindes / Por Tipo" e "Mais Desejados". Ficou:
 
 - **Catálogo completo** — todos os itens, com filtro por categoria, seletor
-  de cor, foto de detalhe, tabela de faixas, quantidade e WhatsApp direto
+  de cor, foto de detalhe, tabela de faixas, quantidade e Instagram direto
 - **Nossa História** — quem é a Space, com os números da loja
 - **Chamada final** e **rodapé**, que é o CONTATO do menu (`#contato`)
 
@@ -130,7 +130,7 @@ número usa `<span data-minimo>10</span>`, que sai da mesma configuração.
 
 ### Preço só nos copos (09/10)
 
-A Space pediu: preço só nos copos, o resto sob consulta pelo WhatsApp. Têm
+A Space pediu: preço só nos copos, o resto sob consulta (hoje pelo Instagram). Têm
 `tiers` hoje apenas `copo-473`, `copo-360`, `copo-360-tampa` e
 `copo-long-neck`. Canecas, garrafas, kits churrasco, canivetes, caneta,
 chaveiro e chapéu ficaram **sem** `tiers` — e os valores foram tirados do
@@ -144,7 +144,7 @@ voltaram para o script.
 ### Produto sob consulta
 
 Produto **sem** `tiers` não tem preço no site: o card diz "sob consulta" e o
-valor sai por orçamento no WhatsApp. Ele entra no orçamento normalmente, mas
+valor sai por orçamento no Instagram. Ele entra no orçamento normalmente, mas
 não na soma — a gaveta mostra "+ N itens sob consulta" junto da estimativa, e
 a mensagem marca o item como "a combinar".
 
@@ -167,17 +167,17 @@ pela função `fotoDe`. Nunca monte o caminho da foto na mão.
 Quando só existe uma foto com as cores juntas, a cor pode apontar para ela
 com `foto`: `{ id:'branco', nome:'Branco', hex:'#e6e8ec', foto:'copo-360-tampa' }`
 usa `assets/produtos/copo-360-tampa.webp`. A foto não muda ao trocar a
-bolinha, mas a cor escolhida vai para o orçamento e para o WhatsApp.
+bolinha, mas a cor escolhida vai para o orçamento e para a mensagem.
 Nenhum produto usa isso hoje — o copo 360 com tampa usava até 30/09, quando
 ficou só em preto, com foto própria —, mas o recurso continua e o teste [35]
 confere com um produto de exemplo.
 
 No card aparecem as bolinhas; clicar troca a foto e guarda a escolha no
-próprio card, de onde ADICIONAR e WHATSAPP leem na hora do clique.
+próprio card, de onde ADICIONAR e INSTAGRAM leem na hora do clique.
 
 **Cada cor é uma linha do orçamento.** A chave de um item é `id|cor`, então
 duas cores da mesma caderneta são dois itens, e o nome da cor vai no texto
-do WhatsApp — é o que a Space precisa para separar o pedido.
+da mensagem — é o que a Space precisa para separar o pedido.
 
 ### Foto de detalhe
 
@@ -212,16 +212,23 @@ trás assim que o catálogo cresceu. Quem cita o catálogo pergunta a ele:
 
 O número escrito no HTML fica só para quem abrir sem JavaScript.
 
-### Orçamento pelo WhatsApp
+### Orçamento pelo Instagram
 
 O botão ORÇAMENTO abre uma gaveta lateral. O cliente escolhe produtos e
-quantidades, o site calcula o preço unitário **na faixa certa** e monta uma
-mensagem pronta para o WhatsApp da loja (`CONFIG.whatsapp`). Carrinho e
-favoritos ficam salvos no navegador.
+quantidades, o site calcula o preço unitário **na faixa certa** e monta a
+mensagem do orçamento. Carrinho e favoritos ficam salvos no navegador.
 
-O número não aparece escrito no site (pedido da Space, 03/12): os botões
-dizem "WhatsApp" e o número fica só dentro do link `wa.me`, que é o que abre
-a conversa. Também saiu o `telephone` dos dados da loja em JSON-LD.
+**Contato só pelo Instagram** (pedido da Space, 03/12). O WhatsApp saiu do
+site inteiro, e o número de telefone junto — inclusive dos links e do
+`telephone` do JSON-LD. Todo contato abre o Direct de @space_personalizados
+(`CONFIG.direct`, `https://ig.me/m/space_personalizados`).
+
+O Instagram **não aceita mensagem pronta no link**, como o `wa.me` aceitava.
+Por isso ENVIAR PELO INSTAGRAM (na gaveta) e o botão INSTAGRAM de cada
+produto **copiam o texto** para a área de transferência e deixam o link abrir
+o Direct; o cliente só cola e envia. A cópia usa `navigator.clipboard` e, se
+for negada, um `textarea` com `execCommand('copy')`; o aviso na tela diz se
+copiou. A nota da gaveta explica isso antes do clique.
 
 Aberta, a gaveta leva o foco para o X e deixa o resto da página `inert`; o
 Esc fecha e devolve o foco a quem abriu. Fechada, ela mesma fica `inert`,
@@ -236,8 +243,8 @@ vira nota. Anunciar o preço da faixa de 100 num copo que só chega a ele com
 O `<head>` tem `og:image` (`assets/compartilhar.jpg`, 1200×630: a nebulosa
 com a marca no meio) e os dados da loja em JSON-LD. Os endereços são
 **absolutos**, apontando para o endereço principal, o do Netlify
-(`https://spacepersonalizados.netlify.app/`) — o WhatsApp não busca imagem
-por caminho relativo. O Netlify está ligado ao branch `space-personalizados`
+(`https://spacepersonalizados.netlify.app/`) — os apps de conversa não buscam
+imagem por caminho relativo. O Netlify está ligado ao branch `space-personalizados`
 e publica sozinho a cada envio; a cópia no GitHub Pages continua no ar e
 aponta para o Netlify pelo `canonical`. Se o endereço mudar (domínio
 próprio, por exemplo), é trocar esse prefixo nas metas do `<head>`.

@@ -790,20 +790,23 @@ body.is-locked{ overflow: hidden; }
 }
 .toast::before{ content: ""; flex: none; width: 5px; height: 5px; border-radius: 50%; background: var(--brass); }
 .toast.is-on{ opacity: 1; transform: translate(-50%, 0); }
-/* fora do caminho do rodapé da gaveta e do botão do WhatsApp */
+/* fora do caminho do rodapé da gaveta e do botão do Instagram */
 body.is-locked .toast{ bottom: calc(190px + env(safe-area-inset-bottom)); }
 @media (max-width: 560px){ .toast{ bottom: calc(96px + env(safe-area-inset-bottom)); } }
 
-/* ---------- 23. BOTÃO DO WHATSAPP ---------- */
-.wafab{
+/* ---------- 23. BOTÃO DO INSTAGRAM ---------- */
+/* Era o verde do WhatsApp; o contato agora é só pelo Instagram (03/12). O
+   degradê é o do ícone do Instagram: é ele que diz "isto abre o Direct". */
+.igfab{
   position: fixed; right: 20px; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 110;
   display: grid; place-items: center; width: 52px; height: 52px;
-  border-radius: 50%; background: #25D366; color: #0B1F12;
+  border-radius: 50%; color: #fff;
+  background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285aeb 90%);
   box-shadow: 0 12px 30px rgba(0,0,0,.35);
   transition: transform .4s var(--ease);
 }
-.wafab:hover{ transform: translateY(-3px); }
-.wafab svg{ width: 26px; height: 26px; }
+.igfab:hover{ transform: translateY(-3px); }
+.igfab svg{ width: 26px; height: 26px; }
 
 /* ---------- 24. REVELAÇÕES ---------- */
 /* Estado visível por padrão: quem esconde antes de animar é o JS, então
