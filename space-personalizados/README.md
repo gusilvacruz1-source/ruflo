@@ -216,8 +216,12 @@ O número escrito no HTML fica só para quem abrir sem JavaScript.
 
 O botão ORÇAMENTO abre uma gaveta lateral. O cliente escolhe produtos e
 quantidades, o site calcula o preço unitário **na faixa certa** e monta uma
-mensagem pronta para o WhatsApp `(42) 99134-3788`. Carrinho e favoritos
-ficam salvos no navegador.
+mensagem pronta para o WhatsApp da loja (`CONFIG.whatsapp`). Carrinho e
+favoritos ficam salvos no navegador.
+
+O número não aparece escrito no site (pedido da Space, 03/12): os botões
+dizem "WhatsApp" e o número fica só dentro do link `wa.me`, que é o que abre
+a conversa. Também saiu o `telephone` dos dados da loja em JSON-LD.
 
 Aberta, a gaveta leva o foco para o X e deixa o resto da página `inert`; o
 Esc fecha e devolve o foco a quem abriu. Fechada, ela mesma fica `inert`,
