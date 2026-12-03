@@ -657,6 +657,25 @@ T('[27] clicar de novo fecha', !d2.aberto && d2.pressed === 'false');
   await q.close();
 }
 
+// [44] o numero de telefone nao aparece escrito no site (pedido de 03/12);
+// os botoes de WhatsApp continuam abrindo a conversa
+{
+  const q = await b.newPage({ viewport:{width:1440,height:900} });
+  await q.goto(URL,{waitUntil:'domcontentloaded'});
+  await q.waitForFunction(()=>document.querySelector('#preloader')?.classList.contains('is-done'),{timeout:40000});
+  const r = await q.evaluate(()=>{
+    const fone=/\(?42\)?\s?9?\s?9134[\s.-]?3788|99134-?3788/;
+    const ld=document.querySelector('script[type="application/ld+json"]').textContent;
+    const zaps=[...document.querySelectorAll('a[href*="wa.me/"]')];
+    return { texto: fone.test(document.body.innerText), ld: fone.test(ld) || /telephone/.test(ld),
+             zaps: zaps.length, todosAbrem: zaps.every(a=>/wa\.me\/55\d{10,11}/.test(a.href)) };
+  });
+  T('[44] o numero nao aparece escrito na pagina', !r.texto);
+  T('[44] nem nos dados da loja (JSON-LD)', !r.ld);
+  T('[44] os botoes de WhatsApp continuam ('+r.zaps+')', r.zaps>=4 && r.todosAbrem);
+  await q.close();
+}
+
 console.log('PASSOU:'); ok.forEach(x=>console.log('  ✔',x));
 if(bad.length){ console.log('FALHOU:'); bad.forEach(x=>console.log('  ✘',x)); }
 console.log('ERROS JS:', errs.length? errs.join('\n'):'nenhum');
